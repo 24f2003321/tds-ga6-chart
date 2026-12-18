@@ -1,0 +1,21 @@
+Extraction method for GA6 "The chart without a CSV" (assignment 339b90c9d1e33fb485ef98f0).
+
+1. The task page (fetched via GET /questionData?email=...&quizSign=...&questionId=q-night-chart-server
+   while the chart window was active) returns a self-contained HTML page with the chart data inlined
+   as a JS object: `const {type,points} = {"type":"bar","points":[{"label":"D01","bucket":8,
+   "image":"data:image/png;base64,..."}, ...]}`.
+2. The "bucket" field is only the rounded bar height used to draw the axis-estimate chart; the
+   embedded base64 PNG per point is the tooltip image that the UI shows on click/keyboard select,
+   and it renders the exact whole-dollar figure as digits (e.g. "39965"), per the page's own text:
+   "Values are whole dollars, not rounded axis estimates."
+3. Extracted every point's base64 PNG, decoded it to a file, and read the digits directly off each
+   image (12 points total, D01-D12, covering both "weeks" the UI's range selector exposes 6 at a time).
+4. Sanity-checked: value / bucket is consistently close to ~5000 across all 12 points, matching the
+   chart's own y-axis gridlines (25k per 5 gridlines => 5k per gridline), confirming the digit reads
+   are consistent with the rough bar heights and each other.
+
+Reproducible steps (no agent judgement needed beyond reading 12 small digit images):
+  curl the questionData endpoint URL while the window is active -> save as chart_page.html
+  python3: regex out `const {type,points}=(\{.*?\});`, json.loads it, base64-decode each
+    point["image"] payload after the comma, write to <label>.png
+  Read each <label>.png and transcribe the digits shown.
